@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Girl A12 - Universe of Love (Final Simple)</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="images/favicon.png">
+<style>
+  :root{ --bg1:#050007; --bg2:#0b0210; --pink:#ffb3d9; --accent:#ff7ab6; }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:"Poppins",sans-serif;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:#fff;overflow:hidden}
+  /* background stars canvas */
+  #stars{position:fixed;inset:0;z-index:0;display:block}
+  /* stage */
+  #stage{position:fixed;inset:0;z-index:2;perspective:1000px;display:flex;align-items:center;justify-content:center}
+  #scene{width:100%;height:100%;transform-style:preserve-3d;display:flex;align-items:center;justify-content:center;transition:transform 0.9s ease}
+  /* center glow (no sphere rotation) */
+  #centerGlow{width:220px;height:220px;border-radius:50%;background:radial-gradient(circle at 30% 30%, rgba(255,220,235,0.95), rgba(255,160,220,0.6) 20%, rgba(255,120,182,0.08) 60%, rgba(0,0,0,0));box-shadow:0 20px 80px rgba(255,120,182,0.12),0 6px 30px rgba(255,140,200,0.06);display:flex;align-items:center;justify-content:center;z-index:40;cursor:pointer}
+  #centerGlow .core{width:82%;height:82%;border-radius:50%;background:radial-gradient(circle at 35% 30%, #fff3fb, #ffdff3 18%, #ffcce6 40%);box-shadow:inset 0 -12px 30px rgba(255,200,230,0.06);}
+  /* orbit area contains photos and text */
+  #orbit{position:absolute;width:1400px;height:900px;transform-style:preserve-3d;pointer-events:none;z-index:30}
+  .photo{position:absolute;left:50%;top:50%;width:120px;height:168px;object-fit:cover;border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,0.45);border:2px solid rgba(255,255,255,0.06);transition:transform .25s ease;pointer-events:auto;cursor:pointer;background:#fff}
+  .textItem{position:absolute;left:50%;top:50%;width:260px;height:36px;margin-left:-130px;margin-top:-18px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+  .textItem span{font-weight:700;font-size:20px;color:#ffd9f0;text-shadow:0 6px 20px rgba(255,120,182,0.12)}
+  /* UI */
+  .topUI{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:60;text-align:center;pointer-events:none}
+  .title{font-size:26px;color:var(--pink);letter-spacing:1px}
+  .subtitle{font-size:12px;color:#ffd9f0;opacity:.95;margin-top:6px}
+  #loading{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:120;background:rgba(0,0,0,0.48);padding:10px 14px;border-radius:8px;color:#ffd9f0}
+  .hint{position:fixed;right:16px;bottom:16px;background:linear-gradient(180deg,rgba(255,255,255,0.04),rgba(0,0,0,0.25));padding:8px 12px;border-radius:10px;font-size:13px;color:#ffdbe9;z-index:60}
+  .controls{position:fixed;left:16px;bottom:16px;z-index:60;display:flex;gap:8px}
+  .btn{background:rgba(255,255,255,0.06);color:#ffdbe9;border:1px solid rgba(255,255,255,0.06);padding:8px 10px;border-radius:10px;font-size:13px;cursor:pointer}
+  /* card */
+  #card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(0.7);width:86%;max-width:560px;background:rgba(255,248,252,0.98);color:#3b0036;border-radius:14px;padding:20px;box-shadow:0 20px 80px rgba(0,0,0,0.6);z-index:220;opacity:0;transition:all .36s}
+  #card.show{transform:translate(-50%,-50%) scale(1);opacity:1}
+  #card h2{margin:0 0 8px;font-size:20px}
+  #card p{line-height:1.4;color:#4e003e}
+  /* particle container */
+  #particles{position:fixed;inset:0;pointer-events:none;z-index:200;overflow:visible}
+  @media (max-width:700px){ .photo{width:86px;height:120px} #centerGlow{width:160px;height:160px} }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+
+<div id="stage">
+  <div id="scene">
+    <div id="orbit"></div>
+    <div id="centerGlow" title="Nhấp để mở thiệp">
+      <div class="core"></div>
+    </div>
+    <div id="textRing"></div>
+  </div>
+</div>
+
+<div class="topUI"><div class="title">Girl A12</div><div class="subtitle">Universe of Love — Chúc mừng 20/10 ✨</div></div>
+<div id="loading">Đang tải... (đặt ảnh vào images/anh_1.jpg → images/anh_25.jpg)</div>
+<div class="hint">Trang sẽ tự zoom out 6s rồi nổ trái tim • Nhấn vào vùng trung tâm để mở thiệp</div>
+<div class="controls"><button class="btn" id="playBtn">▶ Phát nhạc</button><button class="btn" id="muteBtn">🔈 Tắt</button></div>
+<audio id="bg" loop preload="auto"><source src="audio/nhac.mp3" type="audio/mpeg"></audio>
+<div id="particles"></div>
+<div id="card" role="dialog"><h2>💌 Thiệp dành cho các bạn nữ 12A12</h2><p>Chúc các cô gái A12 luôn xinh đẹp, rạng rỡ và tràn đầy yêu thương. Cảm ơn vì đã làm tuổi học trò của chúng ta thật đáng nhớ 💖</p><div style="text-align:center;margin-top:12px"><button class="btn" id="closeCard">Đóng</button></div></div>
+
+<script>
+// Simple starfield on canvas
+const starCanvas = document.getElementById('stars');
+const sctx = starCanvas.getContext('2d');
+function resizeStars(){ starCanvas.width = innerWidth; starCanvas.height = innerHeight; initStars(); }
+window.addEventListener('resize', resizeStars);
+let stars=[];
+function initStars(){ stars=[]; const n = 300; for(let i=0;i<n;i++){ stars.push({x:Math.random()*starCanvas.width, y:Math.random()*starCanvas.height, r:Math.random()*1.6+0.4, a:Math.random()*Math.PI*2, s:0.002+Math.random()*0.01, base:Math.random()*0.6+0.4}); } }
+function drawStars(t){ sctx.clearRect(0,0,starCanvas.width,starCanvas.height); for(const p of stars){ const alpha = p.base + 0.4*Math.sin(t*p.s + p.a); sctx.fillStyle = 'rgba(255,255,255,'+Math.max(0,Math.min(1,alpha))+')'; sctx.beginPath(); sctx.arc(p.x,p.y,p.r,0,Math.PI*2); sctx.fill(); } }
+
+resizeStars();
+
+// Photos using <img>, placed on a sphere distribution; simple projection for depth
+const TOTAL = 25;
+const orbit = document.getElementById('orbit');
+const photos = [];
+let loaded = 0;
+for(let i=1;i<=TOTAL;i++){
+  const im = document.createElement('img');
+  im.className='photo';
+  im.src = `images/anh_${i}.jpg`;
+  im.alt = 'A'+i; im.draggable=false;
+  im.onload = ()=>{ loaded++; checkLoaded(); };
+  im.onerror = ()=>{ loaded++; im.style.opacity=0.28; im.title='missing'; checkLoaded(); };
+  orbit.appendChild(im); photos.push(im);
+}
+
+// simple fibonacci sphere distribution
+function spherePoint(i,n){ const phi = Math.acos(1 - 2*(i+0.5)/n); const theta = Math.PI*(1+Math.sqrt(5))*(i+0.5); return {x:Math.sin(phi)*Math.cos(theta), y:Math.sin(phi)*Math.sin(theta), z:Math.cos(phi)}; }
+function project(x,y,z,cam){ const scale = cam/(cam+z); return {x:innerWidth/2 + x*scale, y:innerHeight/2 + y*scale, s:scale}; }
+
+// text ring
+const phrase = 'LOVE YOU SO MUCH  •  ';
+for(let i=0;i<28;i++){ const d=document.createElement('div'); d.className='textItem'; d.innerHTML = '<span>'+phrase+'</span>'; orbit.appendChild(d); }
+
+// animation and zoom sequence
+let startZoom = null; const ZOOM_MS = 6000; let zoomDone=false; const camBase = 900;
+function checkLoaded(){ if(loaded>=TOTAL){ document.getElementById('loading').style.display='none'; setTimeout(()=>{ startZoom = performance.now(); }, 500); } }
+
+// render loop
+let last = null;
+function raf(ts){
+  if(!last) last = ts;
+  const t = ts/1000;
+  // stars
+  drawStars(t);
+  // zoom scale
+  if(startZoom && !zoomDone){
+    const passed = Math.min(ZOOM_MS, ts - startZoom);
+    const pct = passed/ZOOM_MS; const eased = pct*pct*(3-2*pct);
+    const scale = 1 - eased*0.6; document.getElementById('scene').style.transform = 'scale('+scale+')';
+    if(passed>=ZOOM_MS){ zoomDone=true; setTimeout(()=> explode(),420); }
+  }
+  // orbit photos distribution and Oxyz-like rotation via rotation angles
+  const a = t*0.9, b = t*0.6, c = t*0.45; const ca=Math.cos(a), sa=Math.sin(a); const cb=Math.cos(b), sb=Math.sin(b); const cc=Math.cos(c), sc=Math.sin(c);
+  const cam = camBase * (startZoom ? (1 + Math.min(1,(Date.now()-startZoom)/ZOOM_MS)*1.2) : 1);
+  for(let i=0;i<photos.length;i++){
+    const p = spherePoint(i, photos.length);
+    let x = p.x*420, y = p.y*420*0.7, z = p.z*420;
+    // rotate X
+    let ry0 = y*ca - z*sa; let rz0 = y*sa + z*ca; y = ry0; z = rz0;
+    // rotate Y
+    let rx1 = x*cb + z*sb; rz0 = -x*sb + z*cb; x = rx1; z = rz0;
+    // rotate Z
+    let rx2 = x*cc - y*sc; let ry2 = x*sc + y*cc; x = rx2; y = ry2;
+    // wobble
+    y += Math.sin(t*(0.5 + i*0.02)+i)*8;
+    const proj = project(x,y,z,cam);
+    const el = photos[i];
+    const w = Math.max(56, 120*proj.s*1.05); const h = Math.max(72, 168*proj.s*1.05);
+    el.style.width = w+'px'; el.style.height = h+'px'; el.style.left = proj.x+'px'; el.style.top = proj.y+'px';
+    const rot = (Math.atan2(y,x)*180/Math.PI) + Math.sin(t+i)*6; el.style.transform = 'translate3d(-50%,-50%,0) rotateZ('+rot+'deg)'; el.style.zIndex = Math.floor(1000 - proj.s*1000);
+  }
+  // text ring items
+  const bands = document.querySelectorAll('.textItem'); const bandR=260;
+  bands.forEach((b,idx)=>{ const ang = (idx/bands.length)*Math.PI*2 + t*0.2; const tx=Math.cos(ang)*bandR; const tz=Math.sin(ang)*bandR*0.86; const ty=Math.sin(ang*0.38)*26; const p=project(tx,ty,tz,cam); b.style.left = p.x+'px'; b.style.top = p.y+'px'; const s = 0.9 + (1 - p.s); b.style.transform = 'translate3d(-50%,-50%,0) rotateX(0.5rad) scale('+s+')'; b.style.zIndex = Math.floor(900 - p.s*900); });
+  requestAnimationFrame(raf);
+}
+requestAnimationFrame(raf);
+
+// explosion hearts and show card
+const particles = document.getElementById('particles');
+function explode(){ const total = 200; for(let i=0;i<total;i++){ const el=document.createElement('div'); el.textContent = Math.random()<0.6 ? '💗' : '💖'; el.style.position='absolute'; el.style.left = (innerWidth/2 + (Math.random()-0.5)*40)+'px'; el.style.top = (innerHeight/2 + (Math.random()-0.5)*40)+'px'; const size = 8 + Math.random()*22; el.style.fontSize = size+'px'; el.style.pointerEvents='none'; el.style.transition = 'transform 1.6s cubic-bezier(.2,.9,.2,1), opacity 1.6s'; particles.appendChild(el); const ang=Math.random()*Math.PI*2; const sp = 80 + Math.random()*420; const vx = Math.cos(ang)*sp; const vy = Math.sin(ang)*sp*0.6 - (220*Math.random()); const rot = (Math.random()-0.5)*720; setTimeout(()=>{ el.style.transform = 'translate('+vx+'px,'+vy+'px) rotate('+rot+'deg) scale('+(0.8+Math.random()*1.2)+')'; el.style.opacity='0'; }, 30+Math.random()*80); setTimeout(()=> el.remove(), 2200 + Math.random()*800); } const cg=document.getElementById('centerGlow'); cg.style.transform='scale(1.06)'; setTimeout(()=>cg.style.transform='scale(1)',420); setTimeout(()=>{ document.getElementById('card').classList.add('show'); spawnCardSparkles(); },520); }
+function spawnCardSparkles(){ for(let i=0;i<40;i++){ const s=document.createElement('div'); s.textContent = Math.random()<0.6 ? '✨' : '❤'; s.style.position='absolute'; s.style.left = (innerWidth/2 + (Math.random()-0.5)*260)+'px'; s.style.top = (innerHeight/2 + (Math.random()-0.5)*120)+'px'; s.style.fontSize = (8 + Math.random()*20)+'px'; s.style.pointerEvents='none'; s.style.transition = 'transform 1.6s ease, opacity 1.6s'; particles.appendChild(s); setTimeout(()=>{ s.style.transform = 'translate('+((Math.random()-0.5)*260)+'px,'+((Math.random()-0.5)*260)+'px) rotate('+(Math.random()*720)+'deg) scale('+(0.6 + Math.random()*1.2)+')'; s.style.opacity='0'; }, 30+Math.random()*120); setTimeout(()=> s.remove(), 2000 + Math.random()*1000); } }
+
+// interactions & audio
+document.getElementById('centerGlow').addEventListener('click', ()=>{ if(!zoomDone){ startZoom = performance.now(); } else { explode(); } });
+document.getElementById('closeCard').addEventListener('click', ()=> document.getElementById('card').classList.remove('show'));
+
+setTimeout(()=>{ startZoom = performance.now(); }, 700);
+const bg = document.getElementById('bg'); const playBtn = document.getElementById('playBtn'); const muteBtn = document.getElementById('muteBtn');
+playBtn.addEventListener('click', ()=>{ if(bg.paused){ bg.play().catch(()=>{}); playBtn.textContent='⏸ Tạm dừng'; } else { bg.pause(); playBtn.textContent='▶ Phát nhạc'; } });
+muteBtn.addEventListener('click', ()=>{ bg.muted = !bg.muted; muteBtn.textContent = bg.muted ? '🔇 Bật' : '🔈 Tắt'; });
+bg.play().catch(()=>{});
+</script>
+</body>
+</html>
